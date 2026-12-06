@@ -26,7 +26,7 @@ test('retrying a Crew issuance reuses its request key', async ({ page }) => {
   expect(requestKeys[1]).toBe(requestKeys[0]);
 });
 
-test('a failed sign-out keeps the current account visible and reports the error', async ({
+test('a revocation error is reported after the staff session is cleared from this device', async ({
   page,
 }) => {
   await setup(page);
@@ -38,8 +38,12 @@ test('a failed sign-out keeps the current account visible and reports the error'
   );
   await page.goto('/registrations');
   await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page.getByRole('alert')).toContainText('Unable to revoke this session');
-  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Staff sign-in' })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveText(
+    'Signed out on this device. Unable to revoke this session',
+  );
+  await expect(page.getByRole('navigation', { name: 'Admin navigation' })).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('sb-example-auth-token'))).toBeNull();
 });
 
 test('back navigation closes a pending ticket revocation', async ({ page }) => {

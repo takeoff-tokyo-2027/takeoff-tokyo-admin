@@ -3,7 +3,18 @@ import { z } from 'zod';
 export const Identifier = z
   .string()
   .regex(/^[\da-fA-F]{8}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{12}$/);
-export const ErrorResponse = z.object({ error: z.string(), code: z.string().optional() });
+export const ErrorResponse = z.object({
+  error: z.string(),
+  code: z.string().optional(),
+  details: z
+    .object({
+      field_errors: z.array(z.object({ path: z.string(), code: z.string() })).optional(),
+      row: z.int().optional(),
+      line: z.string().optional(),
+      masked_email: z.string().optional(),
+    })
+    .optional(),
+});
 export const InvoiceVersion = z.object({ version: z.int().positive('Invoice version required') });
 
 const percentage = z.number().min(0.01).max(100).multipleOf(0.01);
@@ -108,3 +119,70 @@ export const InvoiceView = z.object({
 });
 export const InvoiceViews = z.object({ views: z.array(InvoiceView) });
 export const InvoiceDeleted = z.strictObject({});
+
+export const StaffTicketAction = z.object({
+  action: z.enum(['assign', 'reassign', 'revoke', 'resend', 'transfer', 'void', 'change_org']),
+  id: Identifier,
+  reason: z.string().trim().min(1).max(1000),
+  email: z.email().max(254).optional(),
+  override: z.boolean().optional(),
+  orgId: Identifier.optional(),
+  requestKey: Identifier,
+});
+export const TicketConfig = z.object({
+  reason: z.string().trim().min(1).max(1000),
+  requestKey: Identifier,
+  enable: z.boolean(),
+  salesOpen: z.iso.datetime({ offset: true }),
+  salesClose: z.iso.datetime({ offset: true }),
+  deadline: z.iso.datetime({ offset: true }),
+  closesAt: z.iso.datetime({ offset: true }),
+  termsVersion: z.string().trim().min(1),
+  sharingVersion: z.string().trim().min(1),
+  types: z.array(
+    z.object({
+      id: Identifier,
+      capacity: z.int().nonnegative(),
+      orgTypes: z.array(z.enum(['STARTUP', 'INVESTOR_FIRM', 'ANGEL'])),
+      transferPolicy: z.enum(['SAME_ORG_ONLY', 'NONE', 'ANY']),
+      maxPerOrg: z.int().positive().nullable().optional(),
+    }),
+  ),
+});
+export const TicketSettings = z.object({
+  event: z.looseObject({}),
+  types: z.array(z.looseObject({})),
+});
+export const TicketSaved = z.object({ saved: z.boolean() });
+
+export const StaffOrganization = z.object({
+  operation: z.enum([
+    'mine',
+    'lookup',
+    'detail',
+    'profile',
+    'merge',
+    'suspend',
+    'promote',
+    'demote',
+    'remove',
+    'restore',
+  ]),
+  id: Identifier.optional(),
+  member: Identifier.optional(),
+  target: Identifier.optional(),
+  answers: z.record(z.string(), z.unknown()).optional(),
+  reason: z.string().trim().max(1000).optional(),
+  requestKey: Identifier.optional(),
+});
+export const OrganizationResult = z.union([z.looseObject({}), z.array(z.looseObject({}))]);
+
+export const PaymentReviews = z.array(
+  z.object({
+    id: Identifier,
+    email: z.string(),
+    amount: z.int(),
+    currency: z.string(),
+    paidAt: z.string(),
+  }),
+);

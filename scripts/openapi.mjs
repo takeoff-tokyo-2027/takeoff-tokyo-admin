@@ -37,6 +37,21 @@ const info = {
 };
 const id = { name: 'id', in: 'path', required: true, schema: reference('Identifier', 'input') };
 const paths = {
+  '/api/admin/ticket-flow/payment-reviews': {
+    get: operation('listPaymentReviews', 'PaymentReviews'),
+  },
+  '/api/admin/ticket-flow/organizations': {
+    post: operation('manageEventOrganizations', 'OrganizationResult', {
+      body: 'StaffOrganization',
+    }),
+  },
+  '/api/admin/ticket-flow/configuration': {
+    get: operation('readTicketConfiguration', 'TicketSettings'),
+    post: operation('configureTicketFlow', 'TicketSaved', { body: 'TicketConfig' }),
+  },
+  '/api/admin/ticket-flow/actions': {
+    post: operation('manageRegistration', 'TicketSaved', { body: 'StaffTicketAction' }),
+  },
   '/api/admin/discounts': {
     get: operation('listDiscounts', 'DiscountList'),
     post: operation('createDiscount', 'DiscountRecord', { body: 'DiscountCreate', status: 201 }),

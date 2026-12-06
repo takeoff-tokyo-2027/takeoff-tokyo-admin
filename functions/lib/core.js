@@ -2,10 +2,11 @@ import { DiscountCreate, DiscountUpdate } from '../../contracts/http.js';
 import { databaseSchema } from './environment.js';
 export const EVENT = 'takeoff-tokyo-2027';
 export class HttpError extends Error {
-  constructor(status, message, code) {
+  constructor(status, message, code, details) {
     super(message);
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 export function required(env, key) {
@@ -42,6 +43,28 @@ export async function rpc(env, name, args = {}) {
   }
   if (!res.ok) {
     const code = data?.code;
+    if (code === 'P0001' && /^[A-Z][A-Z_]+$/.test(data.message)) {
+      let details;
+      try {
+        details = JSON.parse(data.details || 'null') || undefined;
+      } catch {
+        /* Legacy details are plain text. */
+      }
+      const status =
+        {
+          FORBIDDEN: 403,
+          EMAIL_NOT_VERIFIED: 401,
+          NOT_FOUND: 404,
+          RATE_LIMITED: 429,
+          INVITE_INVALID: 404,
+        }[data.message] || 409;
+      throw new HttpError(
+        status,
+        data.message.toLowerCase().replaceAll('_', ' '),
+        data.message,
+        details,
+      );
+    }
     const status =
       code === '42501'
         ? 403

@@ -1,3 +1,5 @@
+import { OrganizationManagement } from './OrganizationManagement';
+import { TicketFlowConfiguration } from './TicketFlowStaff';
 import { useEffect, useState } from 'react';
 import {
   TakeoffBadge,
@@ -130,6 +132,8 @@ export function TicketCatalogManager() {
         <p>Loading ticket types…</p>
       ) : (
         <>
+          <TicketFlowConfiguration />
+          <OrganizationManagement />
           <TakeoffCard className="sales-control">
             <div className="page-heading">
               <div>

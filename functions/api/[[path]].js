@@ -1,5 +1,11 @@
 import {
   StaffInvoice,
+  StaffTicketAction,
+  StaffOrganization,
+  TicketConfig,
+  TicketSaved,
+  PaymentReviews,
+  TicketSettings,
   InvoiceList,
   InvoiceDeleted,
   DiscountDeleted,
@@ -48,6 +54,7 @@ export async function onRequest({ request, env, waitUntil }) {
             ? error.message
             : 'Unable to complete request. Please try again.',
         ...(error instanceof HttpError && error.code ? { code: error.code } : {}),
+        ...(error instanceof HttpError && error.details ? { details: error.details } : {}),
       },
       error.status || 500,
     );
@@ -74,6 +81,40 @@ async function route(request, env, waitUntil) {
     rpc(env, 'ticket_command', { p_action: action, p_user: user.id, p_data: data });
   const sponsorCommand = (action, data = {}) =>
     rpc(env, 'sponsor_command', { p_action: action, p_user: user.id, p_data: data });
+  if (
+    path === '/api/admin/ticket-flow/configuration' ||
+    path === '/api/admin/ticket-flow/actions'
+  ) {
+    const call = (action, data = {}) =>
+      rpc(env, 'staff_ticket_operation', { p_user: user.id, p_action: action, p_data: data });
+    if (method === 'GET' && path.endsWith('/configuration'))
+      return json(TicketSettings.parse(await call('configuration')));
+    if (method === 'POST') {
+      const config = path.endsWith('/configuration');
+      const input = readInput(config ? TicketConfig : StaffTicketAction, await body(request));
+      return json(TicketSaved.parse(await call(config ? 'configure' : input.action, input)));
+    }
+  }
+  if (path === '/api/admin/ticket-flow/payment-reviews' && method === 'GET')
+    return json(
+      PaymentReviews.parse(
+        await rpc(env, 'staff_ticket_operation', {
+          p_user: user.id,
+          p_action: 'payment_reviews',
+          p_data: {},
+        }),
+      ),
+    );
+  if (path === '/api/admin/ticket-flow/organizations' && method === 'POST') {
+    const data = readInput(StaffOrganization, await body(request));
+    return json(
+      await rpc(env, 'organization_operation', {
+        p_user: user.id,
+        p_action: data.operation,
+        p_data: { ...data, staff: true },
+      }),
+    );
+  }
   if (path === '/api/admin/sponsors') {
     if (method === 'GET') {
       const list = await sponsorCommand('list');
