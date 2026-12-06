@@ -11,6 +11,7 @@ export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [profile, setProfile] = useState<{ userId: string; me: Me } | null>(null);
   const [error, setError] = useState('');
+  const [signOutError, setSignOutError] = useState('');
   useEffect(() => {
     const listener = auth?.auth.onAuthStateChange((_event, next) => setSession(next));
     return () => listener?.data.subscription.unsubscribe();
@@ -20,6 +21,7 @@ export default function App() {
   useEffect(() => {
     let active = true;
     setError('');
+    if (token) setSignOutError('');
     setProfile((previous) => (previous?.userId === userId ? previous : null));
     if (token && userId)
       api<Me>('/me')
@@ -38,7 +40,7 @@ export default function App() {
   const me = profile && profile.userId === userId ? profile.me : null;
   async function signOut() {
     const result = await auth!.auth.signOut({ scope: 'local' });
-    if (result.error) setError(result.error.message);
+    setSignOutError(result.error?.message || '');
   }
   let content;
   if (!auth) content = <p>Staff sign-in is unavailable.</p>;
@@ -70,6 +72,12 @@ export default function App() {
     >
       <div className="ticket-panel">
         {content}
+        {signOutError && (
+          <p role="alert" className="ticket-error">
+            {session === null && 'Signed out on this device. '}
+            {signOutError}
+          </p>
+        )}
         {error && (
           <p role="alert" className="ticket-error">
             {error}
