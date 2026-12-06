@@ -1,0 +1,46 @@
+name = "takeoff-tokyo-admin"
+main = "workers/site.js"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+keep_vars = true
+routes = [{pattern = "a.takeoff-tokyo.com", custom_domain = true}]
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api", "/api/*"]
+
+[vars]
+APP_ENV = "production"
+SITE_URL = "https://a.takeoff-tokyo.com"
+SUPABASE_DB_SCHEMA = "public"
+
+[[services]]
+binding = "TICKET_EMAIL"
+service = "takeoff-tokyo-main-website"
+entrypoint = "TicketEmail"
+
+[[services]]
+binding = "TICKET_PRICING"
+service = "takeoff-tokyo-main-website"
+entrypoint = "TicketPricing"
+
+[env.staging]
+name = "takeoff-tokyo-admin-staging"
+routes = []
+workers_dev = true
+
+[env.staging.vars]
+APP_ENV = "staging"
+SUPABASE_DB_SCHEMA = "staging"
+
+[[env.staging.services]]
+binding = "TICKET_EMAIL"
+service = "takeoff-tokyo-ticket-emails-staging"
+entrypoint = "TicketEmail"
+
+[[env.staging.services]]
+binding = "TICKET_PRICING"
+service = "takeoff-tokyo-ticket-pricing-staging"
+entrypoint = "TicketPricing"

@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "allowJs": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "paths": {
+      "website-entry": ["../takeoff-tokyo-main-website/workers/entry.js"],
+      "email-entry": ["../takeoff-tokyo-main-website/workers/email-entry.js"]
+    }
+  },
+  "include": ["workers/site.js"]
+}

@@ -1,0 +1,18 @@
+name = "takeoff-tokyo-admin-local"
+main = "workers/site.js"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api", "/api/*"]
+[[services]]
+binding = "TICKET_EMAIL"
+service = "takeoff-tokyo-local-testing"
+entrypoint = "TicketEmail"
+
+[[services]]
+binding = "TICKET_PRICING"
+service = "takeoff-tokyo-local-testing"
+entrypoint = "TicketPricing"

@@ -1,0 +1,8 @@
+APP_ENV=local
+SITE_URL=http://127.0.0.1:8789
+SUPABASE_URL=http://127.0.0.1:54321
+SUPABASE_DB_SCHEMA=public
+SUPABASE_SERVICE_ROLE_KEY=
+# Use the same local QR signing secret as the public website.
+QR_SIGNING_SECRET=
+ADMIN_BOOTSTRAP_EMAILS=admin@example.com

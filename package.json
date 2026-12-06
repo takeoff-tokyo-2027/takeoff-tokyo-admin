@@ -1,0 +1,52 @@
+{
+  "name": "takeoff-tokyo-admin",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "bun@1.4.2",
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier . --write --ignore-path .gitignore --ignore-path .prettierignore",
+    "format:check": "prettier . --check --ignore-path .gitignore --ignore-path .prettierignore",
+    "build": "npm run check:styles && tsc && vite build",
+    "check:styles": "node scripts/check-styles.mjs",
+    "check:worker": "wrangler deploy --dry-run",
+    "test:browser": "playwright test",
+    "test:smoke:local": "playwright test --config playwright.local.config.ts",
+    "test:browser:serve": "vite build --mode browser-test --outDir .local-testing/browser-dist && vite preview --mode browser-test --outDir .local-testing/browser-dist --host 127.0.0.1 --port 4174 --strictPort",
+    "local:user": "node scripts/local-user.mjs",
+    "dev": "vite build --mode development && wrangler dev --config wrangler.local.toml --port 8789 --inspector-port 9230",
+    "test": "npm run openapi:check && node test/admin-bootstrap.test.js && node test/ticket-pricing.test.js && node test/sponsor.test.js && node test/staff.test.js && node test/contracts.test.js",
+    "test:admin-bootstrap": "node test/admin-bootstrap.integration.test.js",
+    "local:schema": "node scripts/local-schema.mjs",
+    "openapi:generate": "node scripts/openapi.mjs",
+    "openapi:check": "node scripts/openapi.mjs --check",
+    "test:cross-app": "node test/cross-app.test.js",
+    "check:rpc": "tsc -p tsconfig.rpc.json",
+    "test:smoke:staging": "playwright test --config playwright.hosted.config.ts --project staging",
+    "test:smoke:production": "playwright test --config playwright.hosted.config.ts --project production"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.119.0",
+    "@takeoff-tokyo/ui": "0.1.0",
+    "@zxing/browser": "^0.2.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^7.18.5",
+    "zod": "4.3.6"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9",
+    "@playwright/test": "^1.65.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "eslint": "^9",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.72.2",
+    "vite": "^6.0.3",
+    "wrangler": "^4.160.1"
+  }
+}
