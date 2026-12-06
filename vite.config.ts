@@ -17,7 +17,7 @@ export default defineConfig({
           'VITE_PUBLIC_SITE_URL',
         ].filter((name) => !env[name]?.trim());
         if (missing.length)
-          throw new Error(`The staff app requires these build variables: ${missing.join(', ')}`);
+          throw new Error(`The admin app requires these build variables: ${missing.join(', ')}`);
         const publicSite = new URL(env.VITE_PUBLIC_SITE_URL);
         if (!['https:', 'http:'].includes(publicSite.protocol))
           throw new Error('VITE_PUBLIC_SITE_URL requires an HTTP(S) origin');
