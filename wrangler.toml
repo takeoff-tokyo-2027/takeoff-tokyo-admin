@@ -16,6 +16,9 @@ APP_ENV = "production"
 SITE_URL = "https://a.takeoff-tokyo.com"
 SUPABASE_DB_SCHEMA = "public"
 
+[previews.vars]
+SITE_URL = "https://dev-takeoff-tokyo-admin.ankhasgreens.workers.dev"
+
 [[services]]
 binding = "TICKET_EMAIL"
 service = "takeoff-tokyo-main-website"
