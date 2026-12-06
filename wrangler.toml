@@ -17,7 +17,19 @@ SITE_URL = "https://a.takeoff-tokyo.com"
 SUPABASE_DB_SCHEMA = "public"
 
 [previews.vars]
+APP_ENV = "staging"
+SUPABASE_DB_SCHEMA = "staging"
 SITE_URL = "https://dev-takeoff-tokyo-admin.ankhasgreens.workers.dev"
+
+[[previews.services]]
+binding = "TICKET_EMAIL"
+service = "takeoff-tokyo-ticket-emails-staging"
+entrypoint = "TicketEmail"
+
+[[previews.services]]
+binding = "TICKET_PRICING"
+service = "takeoff-tokyo-ticket-pricing-staging"
+entrypoint = "TicketPricing"
 
 [[services]]
 binding = "TICKET_EMAIL"

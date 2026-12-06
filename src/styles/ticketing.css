@@ -279,3 +279,23 @@ summary::marker {
     flex: 1;
   }
 }
+
+.print-admission-badge {
+  display: none;
+}
+@media print {
+  body:has(.print-admission-badge) * {
+    visibility: hidden;
+  }
+  .print-admission-badge,
+  .print-admission-badge * {
+    visibility: visible !important;
+  }
+  .print-admission-badge {
+    display: block;
+    position: fixed;
+    inset: 1cm auto auto 1cm;
+    color: var(--takeoff-color-bg-black);
+    background: var(--takeoff-color-text-primary-white);
+  }
+}

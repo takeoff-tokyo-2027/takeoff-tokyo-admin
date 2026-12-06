@@ -8,32 +8,40 @@ interface ScanResult {
   checkedInAt: string;
   type?: string;
   name?: string;
+  organization?: string;
 }
 export function Scanner() {
   const video = useRef<HTMLVideoElement>(null);
   const stop = useRef<(() => void) | null>(null);
   const busyRef = useRef(false);
+  const [badge, setBadge] = useState<ScanResult | null>(null);
   const [manual, setManual] = useState('');
   const [camera, setCamera] = useState(false);
   const [message, setMessage] = useState('Ready to scan.');
   const [success, setSuccess] = useState(false);
+  const [rejected, setRejected] = useState(false);
   const [busy, setBusy] = useState(false);
   async function scan(credential: string) {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
+    setRejected(false);
+    setBadge(null);
     setSuccess(false);
     stop.current?.();
     setCamera(false);
     try {
       const result = await api<ScanResult>('/checkins', 'POST', { credential: credential.trim() });
       setSuccess(result.admitted);
+      if (result.admitted) setBadge(result);
+      setRejected(!result.admitted);
       setMessage(
         result.admitted
-          ? `Admitted: ${result.name} · ${result.type}`
-          : `Already checked in at ${new Date(result.checkedInAt).toLocaleString()}. Do not admit again.`,
+          ? `Admitted: ${[result.name, result.organization, result.type].filter(Boolean).join(' · ')}`
+          : `Already checked in at ${new Date(result.checkedInAt).toLocaleString('en-GB', { timeZone: 'Asia/Tokyo' }) + ' JST'}. Do not admit again.`,
       );
     } catch (e) {
+      setRejected(true);
       setMessage((e as Error).message);
     } finally {
       setBusy(false);
@@ -73,9 +81,22 @@ export function Scanner() {
   return (
     <section className="ticket-form scanner-form">
       <h1>Check-in</h1>
-      <p role="status" className={success ? 'ticket-success' : 'ticket-notice'}>
+      <p
+        role="status"
+        className={success ? 'ticket-success' : rejected ? 'ticket-error' : 'ticket-notice'}
+      >
         {message}
       </p>
+      {success && badge && (
+        <>
+          <button onClick={() => window.print()}>Print badge</button>
+          <div className="print-admission-badge">
+            <strong>{badge.name}</strong>
+            <div>{badge.organization}</div>
+            <div>{badge.type}</div>
+          </div>
+        </>
+      )}
       {camera && <video className="ticket-camera" ref={video} muted playsInline />}
       <TakeoffButton
         variant="cyan"

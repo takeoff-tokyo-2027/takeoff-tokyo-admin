@@ -154,3 +154,51 @@ test('staff reports normalize historical payment states', async (t) => {
   assert.equal(list.payment_status, 'needs_review');
   assert.equal((await get('/admin/tickets/' + id)).purchase.status, 'needs_review');
 });
+
+test('versioned ticket changes require a reason and pass the verified staff identity', async (t) => {
+  const actor = crypto.randomUUID(),
+    ticket = crypto.randomUUID();
+  const env = {
+    APP_ENV: 'local',
+    SITE_URL: 'http://127.0.0.1:8789',
+    SUPABASE_URL: 'http://127.0.0.1:54321',
+    SUPABASE_SERVICE_ROLE_KEY: 'test',
+  };
+  let writes = 0;
+  t.mock.method(globalThis, 'fetch', async (url, opts) => {
+    if (new URL(url).pathname === '/auth/v1/user')
+      return Response.json({
+        id: actor,
+        email: 'test@example.test',
+        email_confirmed_at: '2027-01-10',
+      });
+    assert.equal(new URL(url).pathname, '/rest/v1/rpc/staff_ticket_operation');
+    const params = JSON.parse(opts.body);
+    assert.equal(params.p_user, actor);
+    assert.equal(params.p_action, 'transfer');
+    assert.equal(params.p_data.reason, 'Test correction');
+    assert.equal(params.p_data.override, true);
+    assert.equal(params.p_data.staff, undefined);
+    writes++;
+    return Response.json({ saved: true });
+  });
+  const data = {
+    id: ticket,
+    action: 'transfer',
+    override: true,
+    email: 'new@example.test',
+    requestKey: crypto.randomUUID(),
+    p_user: ticket,
+    staff: true,
+  };
+  for (const reason of ['', 'Test correction']) {
+    const request = new Request(env.SITE_URL + '/api/admin/ticket-flow/actions', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer session' },
+      body: JSON.stringify({ ...data, reason }),
+    });
+    const res = await onRequest({ request, env });
+    assert.equal(res.status, reason ? 200 : 400);
+  }
+  assert.equal(writes, 1);
+});

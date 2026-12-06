@@ -1,3 +1,4 @@
+import { PaymentReviews } from './TicketFlowStaff';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { TakeoffButton, TakeoffCard, TakeoffInput, useTakeoffToast } from '@takeoff-tokyo/ui';
@@ -143,6 +144,7 @@ export function AdminPages({ role }: { role: 'admin' | 'checkin' }) {
     <section className="ticket-form">
       <div className="page-heading">
         <h1>{crew ? 'Crew' : 'Registrations'}</h1>
+        {!crew && !id && <PaymentReviews />}
         {!crew && !id && (
           <AdminRegistrationActions types={types} onSaved={() => setRevision((v) => v + 1)} />
         )}
@@ -265,7 +267,7 @@ export function AdminPages({ role }: { role: 'admin' | 'checkin' }) {
                 Search all registrations
                 <TakeoffInput
                   name="q"
-                  placeholder="Name, email or ticket reference"
+                  placeholder="Name, email, organization, order or ticket reference"
                   defaultValue={searchTerm}
                 />
               </label>

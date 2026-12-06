@@ -18,6 +18,11 @@ export class ApiError extends Error {
     message: string,
     public status: number,
     public code?: string,
+    public details?: {
+      field_errors?: { path: string; code: string }[];
+      masked_email?: string;
+      line?: string;
+    },
   ) {
     super(message);
   }
@@ -41,7 +46,12 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
     throw new Error('Ticketing API unavailable. Please try again later.');
   }
   if (!response.ok)
-    throw new ApiError(result.error || 'Request failed', response.status, result.code);
+    throw new ApiError(
+      result.error || 'Request failed',
+      response.status,
+      result.code,
+      result.details,
+    );
   return result;
 }
 export interface Me {

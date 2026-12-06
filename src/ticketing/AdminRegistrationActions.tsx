@@ -1,10 +1,11 @@
+import { FlowRegistrationActions, type FlowRegistration } from './TicketFlowStaff';
 import { useState } from 'react';
 import { TakeoffButton, TakeoffInput, useTakeoffToast } from '@takeoff-tokyo/ui';
 import { AccessibleModal } from './AccessibleModal';
 import { api } from './client';
 import type { AdminTicketType } from './TicketCatalogManager';
 
-interface RegistrationFields {
+interface RegistrationFields extends FlowRegistration {
   id: string;
   code: string;
   email: string;
@@ -73,6 +74,7 @@ export function AdminRegistrationActions({
       setBusy(false);
     }
   }
+  if (ticket?.state) return <FlowRegistrationActions ticket={ticket} onSaved={onSaved} />;
   return (
     <>
       <div className="ticket-actions">
