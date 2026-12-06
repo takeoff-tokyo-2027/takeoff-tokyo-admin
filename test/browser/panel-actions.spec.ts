@@ -243,3 +243,24 @@ test('bulk resend queues only selected registrations and reuses the key on retry
   await expect(send).toBeDisabled();
   await expect(all).not.toBeChecked();
 });
+
+test('a checked-in versioned registration has no cancellation action', async ({ page }) => {
+  await setup(page);
+  await page.route('**/api/admin/tickets/' + id, (r) =>
+    r.fulfill({
+      json: {
+        id,
+        code: 'startup',
+        full_name: 'Test Guest',
+        email: 'guest@example.test',
+        status: 'active',
+        state: 'CHECKED_IN',
+        checkins: [],
+      },
+    }),
+  );
+  await page.goto('/registrations/' + id);
+  await expect(page.getByRole('heading', { name: 'Ticket history' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Revoke ticket', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Void', exact: true })).toHaveCount(0);
+});

@@ -1,16 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newTicketInput } from '../functions/lib/ticket-pricing.js';
 const key = crypto.randomUUID();
-test('catalog input validates the immutable public code', () => {
-  assert.equal(
-    newTicketInput({ code: 'GENERAL', label: ' General ', requestKey: key }).code,
-    'general',
-  );
-  for (const code of ['crew', 'bad-code', '1test', ''])
-    assert.throws(() => newTicketInput({ code, label: 'Test', requestKey: key }));
-});
-
 test('only authenticated catalog edits and price changes reach the private pricing binding', async (t) => {
   const { onRequest } = await import('../functions/api/[[path]].js');
   const site = 'http://127.0.0.1:8789',
@@ -48,5 +38,19 @@ test('only authenticated catalog edits and price changes reach the private prici
     assert.equal((await send({ Authorization: 'Bearer staff' })).status, 403);
     assert.deepEqual(calls.shift(), [method, path, data]);
     assert.equal(calls.length, 0);
+  }
+  for (const [method, suffix] of [
+    ['POST', ''],
+    ['DELETE', '/' + id],
+    ['POST', '/' + id + '/restore'],
+  ]) {
+    const response = await onRequest({
+      env,
+      request: new Request(site + '/api/admin/ticket-types' + suffix, {
+        method,
+        headers: { Authorization: 'Bearer staff' },
+      }),
+    });
+    assert.equal(response.status, 404);
   }
 });

@@ -10,6 +10,9 @@ import { paymentStatusLabel } from './display';
 import { NumberInput } from '../components/NumberInput';
 type Discount = z.output<typeof contract.Discount>;
 type Use = z.output<typeof contract.DiscountUse>;
+function isDiscountTicket(code: string): code is 'startup' | 'investor' {
+  return code === 'startup' || code === 'investor';
+}
 function discountStatus(discount: Discount) {
   if (discount.deleted_at) return 'Deleted';
   if (discount.max_uses != null && discount.usage_count >= discount.max_uses) return 'Expired';
@@ -38,7 +41,7 @@ export function DiscountManager() {
     void Promise.all([
       load(),
       api<{ ticketTypes: AdminTicketType[] }>('/admin/ticket-types').then((r) =>
-        setTypes(r.ticketTypes.filter((t) => t.code !== 'crew')),
+        setTypes(r.ticketTypes.filter((t) => !t.deleted_at && isDiscountTicket(t.code))),
       ),
     ]).catch((e) => setError(e.message));
   }, []);
@@ -59,7 +62,7 @@ export function DiscountManager() {
     setCode(d?.code || '');
     setPercentage(String(d?.percentage || 10));
     setMaxUses('');
-    setTickets(d?.tickets || []);
+    setTickets((d?.tickets || []).filter(isDiscountTicket));
     setActive(d?.active ?? true);
   }
   const selected = discounts.find((discount) => discount.id === selectedId);
@@ -88,7 +91,7 @@ export function DiscountManager() {
               const fields = {
                 code,
                 percentage: Number(percentage),
-                tickets,
+                tickets: tickets.filter(isDiscountTicket),
                 active,
               } satisfies z.input<typeof contract.DiscountUpdate>;
               if (editing) await api(`/admin/discounts/${editing.id}`, 'PATCH', fields);

@@ -992,7 +992,10 @@
             "type": "array",
             "items": {
               "type": "string",
-              "pattern": "^(?!crew$)[a-z][a-z0-9_]{0,39}$"
+              "enum": [
+                "startup",
+                "investor"
+              ]
             }
           },
           "active": {
@@ -1082,7 +1085,10 @@
             "type": "array",
             "items": {
               "type": "string",
-              "pattern": "^(?!crew$)[a-z][a-z0-9_]{0,39}$"
+              "enum": [
+                "startup",
+                "investor"
+              ]
             }
           },
           "active": {

@@ -15,7 +15,6 @@ import {
   DiscountRecord,
   DiscountUses,
 } from '../../contracts/http.js';
-import { newTicketInput } from '../lib/ticket-pricing.js';
 import {
   orderPayment,
   sponsorInvoice,
@@ -225,6 +224,8 @@ async function route(request, env, waitUntil) {
     (method === 'PATCH' && (match = path.match(/^\/api\/admin\/tickets\/([^/]+)$/)))
   ) {
     const data = await body(request);
+    if (method === 'POST' && !['startup', 'investor', 'crew'].includes(data.type))
+      throw new HttpError(400, 'Choose Investor, Startup or Crew');
     const fields = {
       name: text(data.name, 200, true),
       email: email(data.email),
@@ -267,26 +268,20 @@ async function route(request, env, waitUntil) {
   }
   const catalogCommand = (action, data = {}) =>
     rpc(env, 'ticket_catalog_admin', { p_user: user.id, p_action: action, p_data: data });
-  if (path === '/api/admin/ticket-types') {
-    if (method === 'GET') return json(await catalogCommand('list'));
-    if (method === 'POST')
-      return json(await catalogCommand('create', newTicketInput(await body(request))), 201);
-  }
+  if (method === 'GET' && path === '/api/admin/ticket-types')
+    return json(await catalogCommand('list'));
   if (method === 'PATCH' && path === '/api/admin/ticket-sales') {
     const data = await body(request);
     if (typeof data.enabled !== 'boolean') throw new HttpError(400, 'Sales state required');
     return json(await catalogCommand('sales', { enabled: data.enabled }));
   }
-  if ((match = path.match(/^\/api\/admin\/ticket-types\/([^/]+)(?:\/(prices|restore))?$/))) {
-    const id = uuid(match[1]);
+  if ((match = path.match(/^\/api\/admin\/ticket-types\/([^/]+)(?:\/(prices))?$/))) {
+    uuid(match[1]);
     if ((!match[2] && method === 'PATCH') || (match[2] === 'prices' && method === 'POST')) {
       const headers = new Headers(request.headers);
       headers.set('X-Takeoff-Environment', environment(env));
       return required(env, 'TICKET_PRICING').fetch(new Request(request, { headers }));
     }
-    if (!match[2] && method === 'DELETE') return json(await catalogCommand('delete', { id }));
-    if (match[2] === 'restore' && method === 'POST')
-      return json(await catalogCommand('restore', { id }));
   }
   if (method === 'GET' && (match = path.match(/^\/api\/admin\/tickets\/([^/]+)$/)))
     return json(

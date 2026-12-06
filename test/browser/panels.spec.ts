@@ -198,9 +198,7 @@ test('revocation dialog supports escape and restores focus', async ({ page }) =>
   await expect(trigger).toBeFocused();
 });
 
-test('admin creates public types, manages JPY prices and cannot delete purchased types', async ({
-  page,
-}) => {
+test('admin manages prices and availability for the fixed catalog', async ({ page }) => {
   await setup(page);
   const types = [
     {
@@ -222,24 +220,33 @@ test('admin creates public types, manages JPY prices and cannot delete purchased
       ],
     },
   ];
+  types.push(
+    {
+      id: 'crew',
+      code: 'crew',
+      label: 'Crew',
+      public_purchase: false,
+      deleted_at: null,
+      ever_purchased: false,
+      purchase_count: 0,
+      prices: [],
+    },
+    {
+      id: 'investor',
+      code: 'investor',
+      label: 'Investor',
+      public_purchase: false,
+      deleted_at: null,
+      ever_purchased: false,
+      purchase_count: 0,
+      prices: [],
+    },
+  );
   let salesEnabled = true;
   await page.route('**/api/admin/ticket-types**', async (route) => {
     const path = new URL(route.request().url()).pathname;
     const method = route.request().method();
     const input = method === 'GET' ? null : route.request().postDataJSON();
-    if (method === 'POST' && path === '/api/admin/ticket-types') {
-      types.push({
-        id: '00000000-0000-4000-8000-000000000099',
-        code: input.code,
-        label: input.label,
-        public_purchase: false,
-        deleted_at: null,
-        ever_purchased: false,
-        purchase_count: 0,
-        prices: [],
-      });
-      return route.fulfill({ json: types.at(-1) });
-    }
     const ticket = types.at(-1)!;
     if (method === 'POST' && path.endsWith('/prices')) {
       expect(input.amount).toBe(4500);
@@ -264,18 +271,16 @@ test('admin creates public types, manages JPY prices and cannot delete purchased
     return route.fulfill({ json: { saved: true } });
   });
   await page.goto('/ticket-types');
-  await expect(page.getByRole('button', { name: 'Delete Startup', exact: true })).toBeDisabled();
-  await page.getByRole('button', { name: 'Create ticket type', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: /delete|create ticket type|edit crew/i }),
+  ).toHaveCount(0);
+  await expect(page.getByText('Private', { exact: true })).toBeVisible();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Ticket code').fill('general');
-  await dialog.getByLabel('Ticket name').fill('General admission');
-  await dialog.getByRole('button', { name: 'Create type', exact: true }).click();
-  await expect(dialog).toBeHidden();
   await page.getByRole('button', { name: 'Set price', exact: true }).click();
   await dialog.getByRole('spinbutton', { name: 'Price (JPY)', exact: true }).fill('4500');
   await dialog.getByRole('button', { name: 'Save changes' }).click();
   await expect(dialog).toBeHidden();
-  await page.getByRole('button', { name: 'Edit General admission', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit Investor', exact: true }).click();
   await dialog.getByLabel('Available for public purchase').check();
   await dialog.getByRole('button', { name: 'Save changes' }).click();
   await expect(dialog).toBeHidden();
@@ -288,13 +293,13 @@ test('admin creates public types, manages JPY prices and cannot delete purchased
   ).toBeTruthy();
 });
 
-test('discount eligibility includes additional public ticket types', async ({ page }) => {
+test('discount eligibility includes Investor and excludes Crew', async ({ page }) => {
   await setup(page);
   await page.route('**/api/admin/ticket-types', (route) =>
     route.fulfill({
       json: {
         ticketTypes: [
-          { id, code: 'general', label: 'General admission', deleted_at: null },
+          { id, code: 'investor', label: 'Investor', deleted_at: null },
           { id: 'crew', code: 'crew', label: 'Crew', deleted_at: null },
         ],
       },
@@ -303,9 +308,7 @@ test('discount eligibility includes additional public ticket types', async ({ pa
   await page.goto('/discounts');
   await page.getByRole('button', { name: 'Create discount', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await expect(
-    dialog.getByRole('checkbox', { name: 'General admission', exact: true }),
-  ).toBeVisible();
+  await expect(dialog.getByRole('checkbox', { name: 'Investor', exact: true })).toBeVisible();
   await expect(dialog.getByRole('checkbox', { name: 'Crew', exact: true })).toHaveCount(0);
 });
 

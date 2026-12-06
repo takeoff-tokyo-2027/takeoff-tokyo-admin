@@ -32,7 +32,7 @@ const discountFields = {
       z.string().regex(/^(?!0+(?:\.0+)?$)(?:100(?:\.0{1,2})?|0?\d{1,2}(?:\.\d{1,2})?)$/),
     ])
     .transform(Number),
-  tickets: z.array(z.string().regex(/^(?!crew$)[a-z][a-z0-9_]{0,39}$/)).min(1),
+  tickets: z.array(z.enum(['startup', 'investor'])).min(1),
   active: z.boolean().optional(),
 };
 export const DiscountCreate = z.object({

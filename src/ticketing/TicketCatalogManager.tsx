@@ -1,13 +1,7 @@
 import { OrganizationManagement } from './OrganizationManagement';
 import { TicketFlowConfiguration } from './TicketFlowStaff';
 import { useEffect, useState } from 'react';
-import {
-  TakeoffBadge,
-  TakeoffButton,
-  TakeoffCard,
-  TakeoffInput,
-  useTakeoffToast,
-} from '@takeoff-tokyo/ui';
+import { TakeoffBadge, TakeoffButton, TakeoffCard, useTakeoffToast } from '@takeoff-tokyo/ui';
 import { AccessibleModal } from './AccessibleModal';
 import { api, money } from './client';
 import { NumberInput } from '../components/NumberInput';
@@ -25,37 +19,26 @@ interface Catalog {
   salesEnabled: boolean;
   ticketTypes: AdminTicketType[];
 }
-type Editor =
-  | { kind: 'create'; key: string }
-  | { kind: 'edit' | 'price' | 'delete'; ticket: AdminTicketType; key: string };
+type Editor = { kind: 'edit' | 'price'; ticket: AdminTicketType; key: string };
 export function TicketCatalogManager() {
   const { showToast } = useTakeoffToast();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [editor, setEditor] = useState<Editor | null>(null);
-  const [name, setName] = useState('');
-  const [code, setCode] = useState('');
   const [amount, setAmount] = useState('');
   const [available, setAvailable] = useState(false);
-  const [showDeleted, setShowDeleted] = useState(false);
   async function load() {
     setCatalog(await api<Catalog>('/admin/ticket-types'));
   }
   useEffect(() => {
     void load().catch((e) => setError(e.message));
   }, []);
-  function open(kind: Editor['kind'], ticket?: AdminTicketType) {
+  function open(kind: Editor['kind'], ticket: AdminTicketType) {
     setError('');
-    setName(ticket?.label || '');
-    setCode('');
-    setAmount(String(ticket?.prices.find((p) => p.active)?.amount || ''));
-    setAvailable(ticket?.public_purchase || false);
-    setEditor(
-      kind === 'create'
-        ? { kind, key: crypto.randomUUID() }
-        : { kind, ticket: ticket!, key: crypto.randomUUID() },
-    );
+    setAmount(String(ticket.prices.find((p) => p.active)?.amount || ''));
+    setAvailable(ticket.public_purchase);
+    setEditor({ kind, ticket, key: crypto.randomUUID() });
   }
   async function run(action: () => Promise<unknown>, message: string) {
     setBusy(true);
@@ -73,21 +56,16 @@ export function TicketCatalogManager() {
   }
   async function submit() {
     if (!editor) return;
-    if (editor.kind === 'create')
-      await run(
-        () => api('/admin/ticket-types', 'POST', { code, label: name, requestKey: editor.key }),
-        'Ticket type created',
-      );
-    else if (editor.kind === 'edit')
+    if (editor.kind === 'edit')
       await run(
         () =>
           api(`/admin/ticket-types/${editor.ticket.id}`, 'PATCH', {
-            label: name,
+            label: editor.ticket.label,
             publicPurchase: available,
           }),
         'Ticket type updated',
       );
-    else if (editor.kind === 'price')
+    else
       await run(
         () =>
           api(`/admin/ticket-types/${editor.ticket.id}/prices`, 'POST', {
@@ -96,19 +74,11 @@ export function TicketCatalogManager() {
           }),
         'Price updated',
       );
-    else
-      await run(
-        () => api(`/admin/ticket-types/${editor.ticket.id}`, 'DELETE'),
-        'Unused ticket type deleted',
-      );
   }
   return (
     <section className="ticket-form">
       <div className="page-heading">
         <h1>Tickets &amp; prices</h1>
-        <TakeoffButton variant="cyan" disabled={busy} onClick={() => open('create')}>
-          Create ticket type
-        </TakeoffButton>
       </div>
       {error && (
         <div className="ticket-error" role="alert">
@@ -158,35 +128,18 @@ export function TicketCatalogManager() {
               </TakeoffButton>
             </div>
           </TakeoffCard>
-          <label className="ticket-checkbox">
-            <input
-              type="checkbox"
-              checked={showDeleted}
-              onChange={(e) => setShowDeleted(e.target.checked)}
-            />
-            Show deleted ticket types
-          </label>
           <div className="ticket-catalog">
             {catalog.ticketTypes
-              .filter((t) => showDeleted || !t.deleted_at)
+              .filter((t) => !t.deleted_at && ['startup', 'investor', 'crew'].includes(t.code))
               .map((t) => {
                 const current = t.prices.find((p) => p.active);
-                const purchased = t.ever_purchased || t.purchase_count > 0;
                 const crew = t.code === 'crew';
                 return (
                   <TakeoffCard key={t.id} className="catalog-card">
                     <div className="page-heading">
                       <h3>{t.label}</h3>
-                      <TakeoffBadge
-                        variant={t.deleted_at ? 'neutral' : t.public_purchase ? 'cyan' : 'neutral'}
-                      >
-                        {t.deleted_at
-                          ? 'Deleted'
-                          : crew
-                            ? 'Private'
-                            : t.public_purchase
-                              ? 'Available'
-                              : 'Paused'}
+                      <TakeoffBadge variant={t.public_purchase ? 'cyan' : 'neutral'}>
+                        {crew ? 'Private' : t.public_purchase ? 'Available' : 'Paused'}
                       </TakeoffBadge>
                     </div>
                     <span className="catalog-code">{t.code}</span>
@@ -203,20 +156,7 @@ export function TicketCatalogManager() {
                       </span>
                     </div>
                     <div className="ticket-actions">
-                      {t.deleted_at ? (
-                        <TakeoffButton
-                          variant="secondary"
-                          disabled={busy}
-                          onClick={() =>
-                            void run(
-                              () => api(`/admin/ticket-types/${t.id}/restore`, 'POST', {}),
-                              'Ticket type restored',
-                            )
-                          }
-                        >
-                          Restore type
-                        </TakeoffButton>
-                      ) : (
+                      {!crew && (
                         <>
                           <TakeoffButton
                             variant="secondary"
@@ -227,29 +167,17 @@ export function TicketCatalogManager() {
                           >
                             Edit
                           </TakeoffButton>
-                          {!crew && (
-                            <TakeoffButton
-                              variant="cyan"
-                              size="sm"
-                              disabled={busy}
-                              onClick={() => open('price', t)}
-                            >
-                              {current ? 'Change price' : 'Set price'}
-                            </TakeoffButton>
-                          )}
                           <TakeoffButton
-                            variant="danger"
+                            variant="cyan"
                             size="sm"
-                            disabled={busy || purchased}
-                            aria-label={`Delete ${t.label}`}
-                            onClick={() => open('delete', t)}
+                            disabled={busy}
+                            onClick={() => open('price', t)}
                           >
-                            Delete
+                            {current ? 'Change price' : 'Set price'}
                           </TakeoffButton>
                         </>
                       )}
                     </div>
-                    {purchased && <small>Purchased · Deletion locked</small>}
                     {!!t.prices.length && (
                       <details className="catalog-history">
                         <summary>Price history ({t.prices.length})</summary>
@@ -274,15 +202,7 @@ export function TicketCatalogManager() {
         onClose={() => {
           if (!busy) setEditor(null);
         }}
-        title={
-          editor?.kind === 'create'
-            ? 'Create public ticket type'
-            : editor?.kind === 'edit'
-              ? 'Edit ticket type'
-              : editor?.kind === 'price'
-                ? 'Set ticket price'
-                : 'Delete unused ticket type?'
-        }
+        title={editor?.kind === 'price' ? 'Set ticket price' : 'Edit ticket availability'}
       >
         {editor && (
           <form
@@ -292,35 +212,6 @@ export function TicketCatalogManager() {
               void submit();
             }}
           >
-            {editor.kind === 'create' && (
-              <>
-                <label>
-                  Ticket code
-                  <TakeoffInput
-                    required
-                    value={code}
-                    placeholder="general_admission"
-                    title="Start with a letter; use lowercase letters, numbers or underscores."
-                    onChange={(e) => setCode(e.target.value.toLowerCase())}
-                    pattern="[a-z][a-z0-9_]{0,39}"
-                    maxLength={40}
-                    disabled={busy}
-                  />
-                </label>
-              </>
-            )}
-            {(editor.kind === 'create' || editor.kind === 'edit') && (
-              <label>
-                Ticket name
-                <TakeoffInput
-                  required
-                  maxLength={120}
-                  value={name}
-                  disabled={busy}
-                  onChange={(e) => setName(e.target.value)}
-                />
-              </label>
-            )}
             {editor.kind === 'edit' && editor.ticket.code !== 'crew' && (
               <label className="ticket-checkbox">
                 <input
@@ -345,25 +236,14 @@ export function TicketCatalogManager() {
                 onValueChange={setAmount}
               />
             )}
-            {editor.kind === 'delete' && <p>Delete {editor.ticket.label}?</p>}
             {error && (
               <p role="alert" className="ticket-error">
                 {error}
               </p>
             )}
             <div className="ticket-actions form-actions">
-              <TakeoffButton
-                type="submit"
-                variant={editor.kind === 'delete' ? 'danger' : 'cyan'}
-                disabled={busy}
-              >
-                {busy
-                  ? 'Saving…'
-                  : editor.kind === 'delete'
-                    ? 'Confirm deletion'
-                    : editor.kind === 'create'
-                      ? 'Create type'
-                      : 'Save changes'}
+              <TakeoffButton type="submit" variant="cyan" disabled={busy}>
+                {busy ? 'Saving…' : 'Save changes'}
               </TakeoffButton>
               <TakeoffButton
                 type="button"

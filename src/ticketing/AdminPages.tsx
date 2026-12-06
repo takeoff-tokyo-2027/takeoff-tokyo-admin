@@ -1,4 +1,4 @@
-import { PaymentReviews } from './TicketFlowStaff';
+import { PaymentReviews, type FlowRegistration } from './TicketFlowStaff';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { TakeoffButton, TakeoffCard, TakeoffInput, useTakeoffToast } from '@takeoff-tokyo/ui';
@@ -36,7 +36,7 @@ function purchaseFields(purchase: Record<string, unknown>) {
     );
 }
 
-interface Registration extends RegistrationRow {
+interface Registration extends RegistrationRow, FlowRegistration {
   attendee?: Record<string, unknown>;
   startup?: Record<string, unknown>;
   investor?: Record<string, unknown>;
@@ -240,7 +240,7 @@ export function AdminPages({ role }: { role: 'admin' | 'checkin' }) {
                     <p>No check-ins recorded.</p>
                   )}
                 </TakeoffCard>
-                {detail.status !== 'revoked' && (
+                {!detail.state && detail.status !== 'revoked' && (
                   <TakeoffButton variant="danger" onClick={() => setRevoke(detail)}>
                     Revoke ticket
                   </TakeoffButton>

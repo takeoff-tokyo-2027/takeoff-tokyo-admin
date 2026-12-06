@@ -91,7 +91,7 @@ The staff Worker exposes these discount endpoints.
 
 ## Registrations and ticket catalog
 
-Administrators enter `/` and land on Registrations. Navigation includes Registrations, Crew, Tickets & prices, Discounts, Sponsor Invoice, and Check-in. Tickets & prices supports public-type creation, renaming, purchase availability, Stripe-backed JPY price changes, global sales controls, deletion of unused types, restoration, and price history.
+Administrators enter `/` and land on Registrations. Navigation includes Registrations, Crew, Tickets & prices, Discounts, Sponsor Invoice, and Check-in. Tickets & prices controls availability and Stripe-backed JPY prices for Startup and Investor. Crew is private and free.
 
 `GET /api/admin/tickets/:id` returns a registration's details. The list at `GET /api/admin/tickets` supports `q`, `type`, `status`, `payment`, `day`, `checkin=yes|no`, and `offset`. Its response includes `tickets` and `hasMore`. Both routes require event admin authorization. The UI keeps search text in browser history state and sends it as `q` to the API. A check-in filter requires an event day (`2027-03-17` or `2027-03-18`).
 
@@ -107,17 +107,14 @@ Administrators enter `/` and land on Registrations. Navigation includes Registra
 
 All routes below require a verified event admin. Check-in staff and ordinary holders cannot mutate the catalog.
 
-| Endpoint                                   | Body / behavior                                                                                                                              |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/admin/ticket-types`              | Includes deleted types, paid-order counts and price history.                                                                                 |
-| `POST /api/admin/ticket-types`             | `{code,label,requestKey:<UUID>}`; creates a paused public type.                                                                              |
-| `PATCH /api/admin/ticket-types/:id`        | `{label,publicPurchase:<boolean>}`; enabling requires a current price.                                                                       |
-| `POST /api/admin/ticket-types/:id/prices`  | `{amount:<whole yen>,requestKey:<UUID>}` publishes a new current Stripe price (¥50–¥99,999,999). Retry identical requests with the same key. |
-| `DELETE /api/admin/ticket-types/:id`       | Deletes only types with no successful purchase history.                                                                                      |
-| `POST /api/admin/ticket-types/:id/restore` | Restores a deleted type paused; set its price before enabling it.                                                                            |
-| `PATCH /api/admin/ticket-sales`            | `{enabled:<boolean>}`; controls event-wide sales.                                                                                            |
+| Endpoint                                  | Body / behavior                                                                                                                              |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/admin/ticket-types`             | Lists Startup, Investor and Crew with paid-order counts and price history.                                                                   |
+| `PATCH /api/admin/ticket-types/:id`       | `{label,publicPurchase:<boolean>}`; enabling requires a current price.                                                                       |
+| `POST /api/admin/ticket-types/:id/prices` | `{amount:<whole yen>,requestKey:<UUID>}` publishes a new current Stripe price (¥50–¥99,999,999). Retry identical requests with the same key. |
+| `PATCH /api/admin/ticket-sales`           | `{enabled:<boolean>}`; controls event-wide sales.                                                                                            |
 
-New types start paused. Staff can select them in registration filters and associate them with discounts. After a type has a current price and public purchase is enabled, the website includes it in the public catalog. Opening event-wide sales enables checkout. They collect the standard attendee information; Startup/Investor retain their specialized questionnaires. Concurrent price edits use a database comparison to prevent one admin silently overwriting another. A conflicting request must be restarted with a fresh UUID. Stripe products are separated by environment and ticket type, preserving discount eligibility even when local/staging share a sandbox. Products and historical prices remain active at Stripe so pending sessions keep working; the database controls public availability.
+A current price and enabled public purchase make Startup or Investor available in the catalog. Concurrent price edits use a database comparison to prevent one admin silently overwriting another. A conflicting request must be restarted with a fresh UUID. Stripe products are separated by environment and ticket type, preserving discount eligibility even when local/staging share a sandbox. Products and historical prices remain active at Stripe so pending sessions keep working; the database controls public availability.
 
 ### Sponsor invoices
 

@@ -73,7 +73,7 @@ test('staff catalog edits and price retries reach the matching website pricing h
   const actor = randomUUID();
   const id = randomUUID();
   const path = '/api/admin/ticket-types/' + id;
-  const edit = { label: 'Demo ticket', publicPurchase: false };
+  const edit = { label: 'Investor', publicPurchase: false };
   const price = { amount: 1500, requestKey: randomUUID() };
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     const pathname = new URL(url).pathname;
